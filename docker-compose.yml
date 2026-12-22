@@ -6,7 +6,7 @@ services:
       context: .
       args:
         requirements: requirements.txt
-    command: make docker-run-app
+    command: make run
     container_name: infomate_app
     environment:
       - DEBUG=True
@@ -19,7 +19,13 @@ services:
     volumes:
       - .:/app:delegated
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
     ports:
       - "8000:8000"
 
@@ -30,12 +36,22 @@ services:
         - POSTGRES_USER=vas3k
         - POSTGRES_PASSWORD=vas3k
         - POSTGRES_DB=infomate
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 2s
+      timeout: 3s
+      retries: 15
     ports:
         - "54321:5432"
 
   migrate_and_init:
     <<: *app
     container_name: infomate_migrate_and_init
+    depends_on:
+      infomate_app:
+        condition: service_healthy
+    healthcheck:
+      disable: true
     restart: "no"
     ports: []
     command: make migrate feed_init feed_refresh
