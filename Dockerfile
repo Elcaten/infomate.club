@@ -1,4 +1,4 @@
-FROM ubuntu:20.04
+FROM ubuntu:22.04
 ENV MODE dev
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -25,7 +25,8 @@ RUN chmod 600 /etc/crontab
 
 ADD . /app
 
-RUN pip install --no-cache-dir -e . \
-    && pip install --no-cache-dir -r $requirements
+RUN pip install --no-cache-dir -e . -r "$requirements" \
+    && pip check \
+    && python3 -c "import newspaper, psycopg2, yaml"
 
 RUN python3 -c "import nltk; nltk.download('punkt')"
